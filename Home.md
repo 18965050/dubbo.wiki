@@ -2,6 +2,6 @@ Welcome to the dubbo!
 
 Dubbo Document & Reference Site: 
 
-English Version: [http://code.alibabatech.com/wiki/display/dubbo/Home](http://code.alibabatech.com/wiki/display/dubbo/Home) 
+English Version: [http://alibaba.github.io/dubbo-doc-static/Home.htm]
 
-Chinese Version: [http://code.alibabatech.com/wiki/display/dubbo/Home-zh](http://code.alibabatech.com/wiki/display/dubbo/Home-zh)
+Chinese Version: [http://alibaba.github.io/dubbo-doc-static/Home-zh.htm]
