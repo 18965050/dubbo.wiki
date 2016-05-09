@@ -84,7 +84,7 @@ public java.lang.Object getProxy(com.alibaba.dubbo.rpc.Invoker arg0) throws com.
 
 ## Server端主流程
 
-
+![server流程](attachment/img/server-flow.png)
 
 说明如下:
 
