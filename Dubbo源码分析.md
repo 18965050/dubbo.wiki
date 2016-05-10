@@ -161,3 +161,6 @@ public java.lang.Object getProxy(com.alibaba.dubbo.rpc.Invoker arg0) throws com.
 - 默认情况下, 调用NettyClient.doOpen()方法,以Netty NIO方式建立与服务的连接通道. 设定编解码器及Netty的ChannelHandler
 
 - 连接通道即可用抽象的Invoker表示. 建立完成后, 默认以JavassistProxyFactory来创建接口代理. 这样对接口方法的调用就转换为对接口代理对象的调用. 接口代理对象在通过Invoker实现对远程服务方法的调用. 
+
+## 备注
+**流程图如看不清楚可git clone 到本地,通过astah uml软件打开.**
