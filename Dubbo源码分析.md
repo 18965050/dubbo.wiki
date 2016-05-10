@@ -100,6 +100,10 @@ public java.lang.Object getProxy(com.alibaba.dubbo.rpc.Invoker arg0) throws com.
 
 - 本地协议服务暴露我们以Dubbo协议说明, 会调用DubboProtocol.export()
 
+- 创建交换层对象(HeaderExchanger, HeaderExchangeServer). 交换层位于传输层之上, 用于封装请求, 响应等消息结构; 同步转异步操作等.
+
+- 默认情况下,调用NettyServer的doOpen()方法, 以Netty NIO的方式暴露服务. 设定编解码器及Netty的ChannelHandler
+
 - 创建传输层的对象(NettyTransport, NettyServer), 并传入ChannelHandler(注意: 不是Netty的ChannelHandler), 用于Server端数据的处理. ChannelHandler采用Wrapper方式一层层包裹, 按处理的先后顺序分别为:
 
 	- MultiMessageHandler: 将收到的MultiMessage变成多条单个消息, 供后续ChannelHandler处理
@@ -114,9 +118,6 @@ public java.lang.Object getProxy(com.alibaba.dubbo.rpc.Invoker arg0) throws com.
 
 	- DubboProtocol中的requestHandler对象: 将message转换为invoker调用. 也就是进行实际的服务方法调用. 同时, 这个对象也监听telnet命令并进行处理
 
-- 默认情况下,以Netty NIO的方式暴露服务. 设定编解码器及Netty的ChannelHandler
-
-- 创建交换层对象(HeaderExchanger, HeaderExchangeServer). 交换层位于传输层之上, 用于封装请求, 响应等消息结构; 同步转异步操作等.
 
 - 服务暴露后, 需要将服务提供信息注册到注册中心. 通过RegistryFactory获取Registry扩展点实现. 这里我们以RedisRegistry说明. Registry扩展点及其实现类见下图:
 	![Registry类图](attachment/img/registry-class-diagram.png)
@@ -133,3 +134,30 @@ public java.lang.Object getProxy(com.alibaba.dubbo.rpc.Invoker arg0) throws com.
 
 ## Client端主流程
 
+![client流程](attachment/img/client-flow.png)
+
+说明如下:
+
+- 服务引用的入口为ReferenceConfig.get()方法. 如果通过Spring容器加载, 则其入口为ReferenceBean.getObject()方法(延迟初始化情况)或afterPropertiesSet()方法(init属性为true,饥饿加载情况). 建议不要使用饥饿加载的情况. get()方法会调用init()方法进行初始化操作, 目的是生成接口代理
+
+- 在ReferenceConfig.init()方法中,会进行如下操作:
+	- 先加载resolve.file文件, 此文件可通过系统参数"dubbo.resolve.file"配置,为配置情况下读取用户目录下的dubbo-resolve.properties文件.如能读取到,直接解析并赋值给urls属性. (关于dubbo resolve功能可参见Dubbo用户手册)
+
+	- 获取注册中心连接, 这里我们使用的是Redis注册中心. 判断注册中心的个数: 如果只有一个. 则返回MockClusterInvoker; 如果多个,则根据Cluster策略返回相应的Cluster Invoker. 这里说明下Client端Cluster, Directory, Router, LoadBalance等概念:
+	![Client Cluster概念](attachment/img/cluster-directory-route-loadbalance.png)
+	
+		- Cluster对上层透明, 将多个Invoker伪装成一个Invoker供Client调用
+		- Directory即为动态的Invoker集合. 里面的元素会动态变化, 比如注册中心服务的推送等
+		- Router负责筛选出符合路由规则的Invoker子集
+		- LoadBalance做负载均衡, 负责从路由子集挑选出单独的一个Invoker
+		- Invoker可看做是对提供服务的抽象, 封装了服务的暴露信息, 负责服务的调用
+
+- 获取到注册中心连接后,调用RegistryProtocol.refer()方法,转换为对RedisRegistry.doSubscribe()方法调用. 此方法先启动通知器Notifier用于接收监听服务变化的消息, 来变更引用Invoker; 另外, 从注册中心查询目前可用的服务提供者, 找到后, 先保存在本地缓存文件(dubbo.registry.file配置的文件), 再创建对这些服务引用的Invoker Map集合. 创建对服务引用的Invoker是调用DubboProtocol.refer()方法
+
+- 判断是否为共享连接(reference的connnections有没有配置. 共享连接指的是每个服务一个连接, 对此服务请求共享), 并创建传输层对象(HeaderExchanger, ExchangeClient)
+
+- 创建交换层对象(NettyTransporter, NettyClient), 交换层对象创建在传输层对象创建之前. NettyClient中的Handler及其触发顺序和Server流程中的ChannelHandler(注意, 不是Netty的ChannelHandler)一致. 这里不再赘述. 
+
+- 默认情况下, 调用NettyClient.doOpen()方法,以Netty NIO方式建立与服务的连接通道. 设定编解码器及Netty的ChannelHandler
+
+- 连接通道即可用抽象的Invoker表示. 建立完成后, 默认以JavassistProxyFactory来创建接口代理. 这样对接口方法的调用就转换为对接口代理对象的调用. 接口代理对象在通过Invoker实现对远程服务方法的调用. 
