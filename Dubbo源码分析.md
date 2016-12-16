@@ -30,7 +30,7 @@ Dubbo扩展点体系为:
 
 - Normal扩展点实现
 
-- Default扩展点实现: 在扩展点接口上用@SPI注解标示哪个是默认的
+- Default扩展点实现: 在扩展点接口上用@SPI注解(原来使用的是@EXTENSION注解)标示哪个是默认的
 
 - Adaptive扩展点实现: 自适应扩展点实现.类似于Spring中的自动装配.针对类似于setXXX()的public方法, 实现扩展点的自动装配. 通过给方法或类加@Adaptive注解,来告知此类或方法是否自适应: 类前面加@Adaptive注解, 表明此类为自适应类; 方法前面加@Adaptive注解, 表明此方法会通过Adaptive类代理实现, 通常用在动态代理方法生成.如果方法没有@Adaptive注解, 则在动态代理方法生成时返回UnsupportedOperationException异常.具体装配哪个实现类由@Adaptive注解值决定. 可参考Dubbo开发手册
 
