@@ -32,9 +32,19 @@ Dubbo扩展点体系为:
 
 - Default扩展点实现: 在扩展点接口上用@SPI注解(原来使用的是@EXTENSION注解)标示哪个是默认的
 
-- Adaptive扩展点实现: 自适应扩展点实现.类似于Spring中的自动装配.针对类似于setXXX()的public方法, 实现扩展点的自动装配. 通过给方法或类加@Adaptive注解,来告知此类或方法是否自适应: 类前面加@Adaptive注解, 表明此类为自适应类; 方法前面加@Adaptive注解, 表明此方法会通过Adaptive类代理实现, 通常用在动态代理方法生成.如果方法没有@Adaptive注解, 则在动态代理方法生成时返回UnsupportedOperationException异常.具体装配哪个实现类由@Adaptive注解值决定. 可参考Dubbo开发手册
+- Adaptive扩展点实现: 自适应扩展点实现.类似于Spring中的自动装配.针对类似于setXXX()的public方法, 实现扩展点的自动装配. 通过给方法或类加@Adaptive注解,来告知此类或方法是否自适应: 类前面加@Adaptive注解, 表明此类为显式自适应类(显式自适应类对应每个只是用扩展点只能有一个); 方法前面加@Adaptive注解, 表明此方法是一个自适应扩展点,会通过Adaptive类代理实现. 如果存在显式自适应类, 则使用此显式自适应类, 如果不存在, 则通过动态生成的自适应类(自适应点类名+$Adpative)来进行匹配.如果方法没有@Adaptive注解, 则在动态代理方法生成时返回UnsupportedOperationException异常.具体装配哪个实现类由@Adaptive注解值决定. 可参考Dubbo开发手册. 
 
-- Wrapper扩展点实现:包装扩展点实现.类似于代理模式, 本身并不实现接口方法, 而是代理给其他接口实现. 被代理的实际类通过构造函数传入
+生成动态自适应类的相关代码在`ExtensionLoader.getAdaptiveExtension()`中, 可自行走读
+
+- Wrapper扩展点实现:包装扩展点实现.类似于代理模式, 本身并不实现接口方法, 而是代理给其他接口实现. 被代理的实际类通过构造函数传入. 如果一个扩展点既有一般的扩展点, 又有wrapper扩展点, 则自动会使用wrapper扩展点来包装一般的扩展点. 相应的代码在`ExtensionLoader.createExtension()`方法中,为:
+
+```
+	if (wrapperClasses != null && wrapperClasses.size() > 0) {
+		for (Class<?> wrapperClass : wrapperClasses) {
+			instance = injectExtension((T) wrapperClass.getConstructor(type).newInstance(instance));
+		}
+	}
+```
 
 - Activate扩展点实现: 自激活扩展点. 使用@Activate注解. 配合URL,当URL中的参数匹配@Activate注解中的value和group时(参考Dubbo开发手册),会自动激活(当然, 自动激活也是通过代码来实现的. 比如Filter接口的实现类都是自激活的扩展点, 激活代码在ProtocolFilterWrapper.buildInvokerChain()方法中)
 
